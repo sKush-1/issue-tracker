@@ -3,11 +3,15 @@
 // ============================================================
 // Renders the blast-radius analysis for a selected component.
 // Handles: loading, 503 error, zero-impact, and full result states.
+//
+// NEW: receives onToggleStatus + onChangePriority callbacks so
+//      the interactive controls can mutate state via App.jsx.
 // ============================================================
 
 import StatusBadge from './StatusBadge.jsx';
-import PriorityBadge from './PriorityBadge.jsx';
 import AlertBanner from './AlertBanner.jsx';
+import StatusToggle from './StatusToggle.jsx';
+import PrioritySelect from './PrioritySelect.jsx';
 
 // ── Helper: Section wrapper ───────────────────────────────
 
@@ -64,7 +68,14 @@ function ZeroImpactState({ componentName }) {
 
 // ── Main component ────────────────────────────────────────
 
-export default function ImpactPanel({ selectedId, impact, loading, error }) {
+export default function ImpactPanel({
+  selectedId,
+  impact,
+  loading,
+  error,
+  onToggleStatus,    // (componentId, newStatus) => Promise
+  onChangePriority,  // (taskId, newPriority) => Promise
+}) {
 
   if (!selectedId && !loading) {
     return <EmptyState />;
@@ -91,11 +102,22 @@ export default function ImpactPanel({ selectedId, impact, loading, error }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '4px 0' }}>
 
-      {/* Target component header */}
+      {/* ── Target component header ──────────────────────── */}
       <div className="target-component-header animate-in">
+        {/* Top row: label + action button */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '10px' }}>
+          <p className="target-label">Blast Radius Analysis</p>
+          {onToggleStatus && (
+            <StatusToggle
+              componentId={target.id}
+              currentStatus={target.status}
+              onToggle={onToggleStatus}
+            />
+          )}
+        </div>
+        {/* Bottom row: name + status badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-          <div>
-            <p className="target-label">Blast Radius Analysis</p>
+          <div style={{ minWidth: 0 }}>
             <h2 className="target-name">{target.name}</h2>
             <p className="target-description">{target.description}</p>
           </div>
@@ -103,7 +125,7 @@ export default function ImpactPanel({ selectedId, impact, loading, error }) {
         </div>
       </div>
 
-      {/* Summary cards */}
+      {/* ── Summary cards ────────────────────────────────── */}
       {!isZeroImpact && (
         <div className="summary-grid animate-in">
           <div className="summary-card">
@@ -127,10 +149,10 @@ export default function ImpactPanel({ selectedId, impact, loading, error }) {
         </div>
       )}
 
-      {/* Zero impact state */}
+      {/* ── Zero impact state ─────────────────────────────── */}
       {isZeroImpact && <ZeroImpactState componentName={target.name} />}
 
-      {/* Affected components */}
+      {/* ── Affected components ───────────────────────────── */}
       {affectedComponents.length > 0 && (
         <ImpactSection
           icon="🧩"
@@ -147,7 +169,7 @@ export default function ImpactPanel({ selectedId, impact, loading, error }) {
         </ImpactSection>
       )}
 
-      {/* Blocked tasks */}
+      {/* ── Blocked tasks (with interactive priority select) ─ */}
       {affectedTasks.length > 0 && (
         <ImpactSection
           icon="📋"
@@ -158,13 +180,23 @@ export default function ImpactPanel({ selectedId, impact, loading, error }) {
           {affectedTasks.map((task) => (
             <div key={task.id} className="impact-item">
               <span className="impact-item-name">{task.title}</span>
-              <PriorityBadge priority={task.priority} />
+              {onChangePriority ? (
+                <PrioritySelect
+                  taskId={task.id}
+                  currentPriority={task.priority}
+                  onChangePriority={onChangePriority}
+                />
+              ) : (
+                <span className={`priority-badge priority-${task.priority?.toLowerCase()}`}>
+                  {task.priority}
+                </span>
+              )}
             </div>
           ))}
         </ImpactSection>
       )}
 
-      {/* Affected teams */}
+      {/* ── Affected teams ────────────────────────────────── */}
       {affectedTeams.length > 0 && (
         <ImpactSection
           icon="👥"

@@ -2,11 +2,13 @@
 // App.jsx — Root application component
 // ============================================================
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useComponents, useImpact } from './hooks/useApi.js';
+import { useToast } from './hooks/useToast.js';
 import ComponentCard from './components/ComponentCard.jsx';
 import ImpactPanel from './components/ImpactPanel.jsx';
 import AlertBanner from './components/AlertBanner.jsx';
+import ToastContainer from './components/ToastContainer.jsx';
 
 // ── SVG logo icon ─────────────────────────────────────────
 function GraphIcon() {
@@ -25,28 +27,81 @@ function GraphIcon() {
 export default function App() {
   const [selectedComponent, setSelectedComponent] = useState(null);
 
-  // Left panel: all components
+  // ── Data hooks ───────────────────────────────────────────
   const {
     components,
     loading: componentsLoading,
     error: componentsError,
+    updateComponentStatus,
   } = useComponents();
 
-  // Right panel: impact for selected component
   const {
     impact,
     loading: impactLoading,
     error: impactError,
+    refresh: refreshImpact,
+    updateTaskPriority,
   } = useImpact(selectedComponent?.id ?? null);
 
+  const { toasts, addToast } = useToast();
+
+  // ── Derived stats ─────────────────────────────────────────
   const failingCount = components.filter((c) => c.status === 'Failing').length;
   const healthyCount = components.filter((c) => c.status === 'Healthy').length;
+
+  // ── Handlers ─────────────────────────────────────────────
 
   function handleSelectComponent(component) {
     setSelectedComponent((prev) =>
       prev?.id === component.id ? null : component
     );
   }
+
+  /**
+   * PATCH component status.
+   * 1. Fires the PATCH (updates sidebar + header stats via local state merge).
+   * 2. If the component is the selected one, also refreshes the impact panel
+   *    so the blast-radius re-calculates against the new status.
+   * 3. Shows a toast on success or failure.
+   */
+  const handleToggleStatus = useCallback(async (componentId, newStatus) => {
+    try {
+      const updated = await updateComponentStatus(componentId, newStatus);
+
+      // Keep selectedComponent status in sync so the toggle button label flips
+      setSelectedComponent((prev) =>
+        prev?.id === componentId ? { ...prev, status: updated.status } : prev
+      );
+
+      // Re-fetch impact so the analysis reflects the new health state
+      if (selectedComponent?.id === componentId) {
+        refreshImpact();
+      }
+
+      addToast(
+        `${updated.name} marked as ${updated.status}`,
+        updated.status === 'Healthy' ? 'success' : 'error'
+      );
+    } catch (err) {
+      addToast(`Failed to update status: ${err.message}`, 'error');
+      throw err; // let StatusToggle reset its pending state
+    }
+  }, [updateComponentStatus, refreshImpact, selectedComponent, addToast]);
+
+  /**
+   * PATCH task priority.
+   * Merges the updated task into impact local state (no full refetch needed).
+   * Shows a toast on success or failure.
+   */
+  const handleChangePriority = useCallback(async (taskId, newPriority) => {
+    try {
+      await updateTaskPriority(taskId, newPriority);
+      addToast(`Priority updated to ${newPriority}`, 'success');
+    } catch (err) {
+      addToast(`Failed to update priority: ${err.message}`, 'error');
+      throw err; // let PrioritySelect roll back its optimistic update
+    }
+  }, [updateTaskPriority, addToast]);
 
   return (
     <div className="app-layout">
@@ -59,7 +114,7 @@ export default function App() {
           <span className="app-header-title">KG Issue Tracker</span>
         </div>
 
-        {/* Health summary pills */}
+        {/* Live health summary pills — updates on every status toggle */}
         {!componentsLoading && !componentsError && components.length > 0 && (
           <div style={{ display: 'flex', gap: '8px', marginLeft: '24px' }}>
             <span className="status-badge status-healthy" style={{ fontSize: '12px' }}>
@@ -112,7 +167,7 @@ export default function App() {
             ))
           )}
 
-          {/* Component list */}
+          {/* Component list — status badges update reactively */}
           {!componentsLoading && !componentsError &&
             components.map((comp) => (
               <ComponentCard
@@ -168,9 +223,14 @@ export default function App() {
             impact={impact}
             loading={impactLoading}
             error={impactError}
+            onToggleStatus={handleToggleStatus}
+            onChangePriority={handleChangePriority}
           />
         </section>
       </main>
+
+      {/* ── Toast notifications ───────────────────────────── */}
+      <ToastContainer toasts={toasts} />
     </div>
   );
 }

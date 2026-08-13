@@ -584,3 +584,175 @@ body {
 .animate-in {
   animation: fade-in-up 0.3s ease forwards;
 }
+
+/* ── Toggle action button (Mark as Resolved / Simulate Outage) */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.action-btn:active {
+  transform: scale(0.97);
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Resolve (green) */
+.action-btn-resolve {
+  color: var(--color-healthy);
+  background: var(--color-healthy-dim);
+  border-color: rgba(72, 187, 120, 0.3);
+}
+.action-btn-resolve:hover:not(:disabled) {
+  background: rgba(72, 187, 120, 0.2);
+  box-shadow: 0 0 12px rgba(72, 187, 120, 0.15);
+}
+
+/* Outage (red) */
+.action-btn-outage {
+  color: var(--color-failing);
+  background: var(--color-failing-dim);
+  border-color: rgba(252, 129, 129, 0.3);
+}
+.action-btn-outage:hover:not(:disabled) {
+  background: rgba(252, 129, 129, 0.2);
+  box-shadow: 0 0 12px rgba(252, 129, 129, 0.15);
+}
+
+/* Spinner inside button */
+.btn-spinner {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ── Priority select dropdown ─────────────────────────────── */
+.priority-select {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 22px 2px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.priority-select:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.35);
+}
+
+.priority-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Color variants — mirrors priority-badge colours */
+.priority-select.sel-critical {
+  color: var(--color-priority-critical);
+  background-color: rgba(252, 129, 129, 0.12);
+  border-color: rgba(252, 129, 129, 0.25);
+}
+.priority-select.sel-high {
+  color: var(--color-priority-high);
+  background-color: rgba(246, 173, 85, 0.12);
+  border-color: rgba(246, 173, 85, 0.25);
+}
+.priority-select.sel-medium {
+  color: var(--color-priority-medium);
+  background-color: rgba(99, 179, 237, 0.12);
+  border-color: rgba(99, 179, 237, 0.25);
+}
+.priority-select.sel-low {
+  color: var(--color-priority-low);
+  background-color: rgba(104, 211, 145, 0.12);
+  border-color: rgba(104, 211, 145, 0.25);
+}
+
+/* ── Toast notification ───────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  font-size: 13px;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+  pointer-events: all;
+  animation: toast-in 0.25s ease forwards;
+  box-shadow: var(--shadow-elevated);
+  max-width: 320px;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toast-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(8px); }
+}
+
+.toast-out { animation: toast-out 0.2s ease forwards; }
+
+.toast-success {
+  background: rgba(72, 187, 120, 0.1);
+  border-color: rgba(72, 187, 120, 0.3);
+  color: var(--color-healthy);
+}
+
+.toast-error {
+  background: rgba(252, 129, 129, 0.1);
+  border-color: rgba(252, 129, 129, 0.3);
+  color: var(--color-failing);
+}
+

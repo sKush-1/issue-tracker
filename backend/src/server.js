@@ -6,6 +6,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { verifyConnectivity } from './db.js';
 import componentRoutes from './routes/components.js';
+import taskRoutes from './routes/tasks.js';
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = '0.0.0.0';
@@ -30,11 +31,12 @@ await fastify.register(cors, {
       cb(new Error('Not allowed by CORS'), false);
     }
   },
-  methods: ['GET', 'OPTIONS'],
+  methods: ['GET', 'PATCH', 'POST', 'OPTIONS'],
 });
 
-// ── Routes ───────────────────────────────────────────────────
+// ── Routes ──────────────────────────────────────────────
 await fastify.register(componentRoutes);
+await fastify.register(taskRoutes);
 
 // ── Health check ─────────────────────────────────────────────
 fastify.get('/health', async (_req, reply) => {

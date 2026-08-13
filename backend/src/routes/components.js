@@ -2,9 +2,12 @@
 // routes/components.js — Component REST endpoints
 // ============================================================
 // Registers:
-//   GET /api/components          — list all Component nodes
-//   GET /api/components/:id/impact — blast-radius analysis
+//   GET   /api/components              — list all Component nodes
+//   GET   /api/components/:id/impact   — blast-radius analysis
+//   PATCH /api/components/:id/status   — update component health
 // ============================================================
+
+const VALID_STATUSES = ['Healthy', 'Failing'];
 
 import { openSession } from '../db.js';
 
@@ -182,6 +185,54 @@ export default async function componentRoutes(fastify) {
             teamCount: affectedTeams.length,
           },
         },
+      });
+    }, request, reply);
+  });
+
+  // ----------------------------------------------------------
+  // PATCH /api/components/:id/status
+  // Body: { status: "Healthy" | "Failing" }
+  //
+  // Updates the component's health status in Neo4j and returns
+  // the full updated component so the UI can sync immediately.
+  // ----------------------------------------------------------
+  fastify.patch('/api/components/:id/status', async (request, reply) => {
+    return withSession(async (session) => {
+      const { id } = request.params;
+      const { status } = request.body ?? {};
+
+      // ── Input validation ──────────────────────────────────
+      if (!status || !VALID_STATUSES.includes(status)) {
+        return reply.status(400).send({
+          error: 'Bad Request',
+          message: `"status" must be one of: ${VALID_STATUSES.join(', ')}`,
+        });
+      }
+
+      // ── Parameterized Cypher update ───────────────────────
+      const result = await session.run(
+        `MATCH (c:Component { id: $id })
+         SET c.status = $status
+         RETURN c.id AS id,
+                c.name AS name,
+                c.status AS status,
+                c.description AS description`,
+        { id, status }   // parameterized — no string injection
+      );
+
+      if (result.records.length === 0) {
+        return reply.status(404).send({
+          error: 'Not Found',
+          message: `Component with id "${id}" does not exist.`,
+        });
+      }
+
+      const record = result.records[0];
+      return reply.send({
+        id: record.get('id'),
+        name: record.get('name'),
+        status: record.get('status'),
+        description: record.get('description'),
       });
     }, request, reply);
   });
