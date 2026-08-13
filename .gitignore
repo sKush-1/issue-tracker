@@ -1,0 +1,25 @@
+# ── Node ───────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Build output ────────────────────────────────────────────
+frontend/dist/
+frontend/.vite/
+
+# ── Environment variables — NEVER commit these ──────────────
+backend/.env
+.env
+
+# ── Editor ──────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+backend/.env
+frontend/.env
