@@ -165,7 +165,7 @@ npm run dev
 
 | Service          | URL                      |
 |------------------|--------------------------|
-| Fastify API      | http://localhost:3001     |
+| API Server (Fastify) | http://localhost:3001 |
 | React Dev Server | http://localhost:5173     |
 
 Open **http://localhost:5173** in your browser.
