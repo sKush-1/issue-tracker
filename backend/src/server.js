@@ -9,6 +9,7 @@ import componentRoutes from './routes/components.js';
 import taskRoutes from './routes/tasks.js';
 
 const PORT = Number(process.env.PORT) || 3001;
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 const HOST = '0.0.0.0';
 
 const fastify = Fastify({
@@ -21,13 +22,21 @@ const fastify = Fastify({
 });
 
 // ── CORS ────────────────────────────────────────────────────
-// Allow the Vite dev server (port 5173) and any local origin.
+// Allowlist is built from FRONTEND_URL env var so there is no
+// hardcoded port — just set FRONTEND_URL in backend/.env.
+// Requests with no Origin header (curl, Postman) are also
+// allowed for local development.
+const ALLOWED_ORIGINS = new Set([
+  FRONTEND_URL,
+  FRONTEND_URL.replace('localhost', '127.0.0.1'),
+]);
+
 await fastify.register(cors, {
   origin: (origin, cb) => {
-    // Allow requests with no origin (e.g., curl, Postman) and localhost
-    if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1')) {
+    if (!origin || ALLOWED_ORIGINS.has(origin)) {
       cb(null, true);
     } else {
+      fastify.log.warn(`CORS blocked request from origin: ${origin}`);
       cb(new Error('Not allowed by CORS'), false);
     }
   },

@@ -4,7 +4,13 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-const API_BASE = '/api';
+// In development, VITE_API_BASE_URL is proxied by Vite (vite.config.js → proxy).
+// In production, set VITE_API_BASE_URL to the deployed backend URL so fetch
+// calls go directly to the right host without needing a proxy.
+const API_BASE = import.meta.env.VITE_API_BASE_URL
+  ? `${import.meta.env.VITE_API_BASE_URL}/api`
+  : '/api';
+
 
 // ── Shared error normalizer ───────────────────────────────────
 function normalizeError(err, res) {
