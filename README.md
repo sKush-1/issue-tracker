@@ -165,8 +165,8 @@ npm run dev
 
 | Service          | URL                      |
 |------------------|--------------------------|
-| API Server (Fastify) | http://localhost:3001 |
-| React Dev Server | http://localhost:5173     |
+| API Server (Fastify) | https://issue-tracker-0kuv.onrender.com |
+| React Dev Server | https://issue-tracker-nine-snowy.vercel.app     |
 
 Open **http://localhost:5173** in your browser.
 
